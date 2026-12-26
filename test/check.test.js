@@ -129,6 +129,22 @@ test('agent instructions stay the same in every package', () => {
 });
 
 test('links between files work', () => {
-  const files = ['README.md', 'FORMAT.md', 'CONTRIBUTING.md', 'examples/README.md', 'agents/README.md'];
+  const files = ['README.md', 'FORMAT.md', 'CONTRIBUTING.md', 'examples/README.md', 'agents/README.md', 'worked-example/README.md'];
   for (const file of files) for (const [, link] of read(file).matchAll(/\]\((?!https?:)([^)#]+)\)/g)) assert.ok(fs.existsSync(path.join(root, path.dirname(file), link)), `${file}: ${link}`);
+});
+
+test('the worked example runs, and its patch matches the finished code', () => {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worked-'));
+  try {
+    fs.cpSync(path.join(root, 'worked-example/app'), dir, { recursive: true });
+    const tests = () => spawnSync(process.execPath, ['--test', ...fs.readdirSync(path.join(dir, 'test')).map(f => `test/${f}`)], { cwd: dir, env, encoding: 'utf8' });
+    const finished = tests();
+    assert.equal(finished.status, 0, finished.stdout);
+    const undo = spawnSync('git', ['apply', '-R', path.join(root, 'worked-example/agent-changes.patch')], { cwd: dir, encoding: 'utf8' });
+    assert.equal(undo.status, 0, undo.stderr);
+    assert.ok(!fs.existsSync(path.join(dir, 'src/csv.js')));
+    assert.equal(tests().status, 0);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

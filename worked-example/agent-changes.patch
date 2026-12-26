@@ -1,0 +1,191 @@
+diff --git a/src/csv.js b/src/csv.js
+new file mode 100644
+index 0000000..71f46a9
+--- /dev/null
++++ b/src/csv.js
+@@ -0,0 +1,17 @@
++// CSV per RFC 4180 (CRLF line endings, quoted when needed).
++// Text that a spreadsheet could run as a formula is prefixed with ' so it is read as text.
++const FORMULA_START = /^[=+\-@\t\r]/;
++
++function cell(value) {
++  let s = String(value);
++  if (typeof value === 'string' && FORMULA_START.test(s)) s = `'${s}`;
++  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
++}
++
++const COLUMNS = [['Date', 'date'], ['Customer', 'customer'], ['Region', 'region'], ['Amount', 'amount']];
++
++function salesCsv(rows) {
++  const lines = [COLUMNS.map(([title]) => title), ...rows.map(r => COLUMNS.map(([, key]) => r[key]))];
++  return lines.map(line => line.map(cell).join(',')).join('\r\n') + '\r\n';
++}
++module.exports = { salesCsv, cell };
+diff --git a/src/page.js b/src/page.js
+index a23d3c5..dad7903 100644
+--- a/src/page.js
++++ b/src/page.js
+@@ -11,6 +11,9 @@ function reportPage({ user, month, report }) {
+ <p>Signed in as ${esc(user.name)}</p>
+ <form action="/reports/sales"><label>Month <input type="month" name="month" value="${esc(month || '')}"></label> <button>Filter</button></form>
+ <p>${report.total} rows</p>
++<form action="/reports/sales.csv">${month ? `<input type="hidden" name="month" value="${esc(month)}">` : ''}${report.total
++  ? '<button>Export CSV</button></form>'
++  : '<button disabled aria-describedby="export-note">Export CSV</button></form>\n<p id="export-note">Export is unavailable because there are no rows to export.</p>'}
+ <table>
+ <thead><tr><th>Date</th><th>Customer</th><th>Region</th><th>Amount</th></tr></thead>
+ <tbody>
+diff --git a/src/report.js b/src/report.js
+index 82cd25f..199b5b6 100644
+--- a/src/report.js
++++ b/src/report.js
+@@ -1,12 +1,17 @@
+ const PAGE_SIZE = 25;
+ 
+-function salesReport({ sales, user, month, page = 1 }) {
+-  const rows = sales
++// Every row the person may see that matches the filters, in screen order.
++function matchingRows({ sales, user, month }) {
++  return sales
+     .filter(r => !user.regions || user.regions.includes(r.region))
+     .filter(r => !month || r.date.startsWith(month))
+     .sort((a, b) => a.date.localeCompare(b.date) || a.customer.localeCompare(b.customer));
++}
++
++function salesReport({ sales, user, month, page = 1 }) {
++  const rows = matchingRows({ sales, user, month });
+   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+   const current = Math.min(Math.max(1, page), pages);
+   return { total: rows.length, page: current, pages, rows: rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE) };
+ }
+-module.exports = { salesReport, PAGE_SIZE };
++module.exports = { salesReport, matchingRows, PAGE_SIZE };
+diff --git a/src/server.js b/src/server.js
+index 09bc95c..e9e49d4 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,15 +1,21 @@
+ const http = require('node:http');
+ const { getUser } = require('./users');
+-const { salesReport } = require('./report');
++const { salesReport, matchingRows } = require('./report');
+ const { reportPage } = require('./page');
++const { salesCsv } = require('./csv');
+ 
+ function createServer({ sales = require('./data').sales } = {}) {
+   return http.createServer((req, res) => {
+     const url = new URL(req.url, 'http://localhost');
+     const user = getUser(req.headers['x-user']);
+     if (!user) { res.writeHead(401, { 'content-type': 'text/plain' }); return res.end('Sign in first'); }
++    const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : '';
++    if (req.method === 'GET' && url.pathname === '/reports/sales.csv') {
++      const filename = `sales${month ? `-${month}` : ''}.csv`;
++      res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${filename}"` });
++      return res.end(salesCsv(matchingRows({ sales, user, month })));
++    }
+     if (req.method === 'GET' && url.pathname === '/reports/sales') {
+-      const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : '';
+       const report = salesReport({ sales, user, month, page: Number(url.searchParams.get('page')) || 1 });
+       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+       return res.end(reportPage({ user, month, report }));
+diff --git a/test/csv-export.test.js b/test/csv-export.test.js
+new file mode 100644
+index 0000000..029e0b4
+--- /dev/null
++++ b/test/csv-export.test.js
+@@ -0,0 +1,95 @@
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const { createServer } = require('../src/server');
++
++async function get(path, user, sales) {
++  const server = createServer(sales ? { sales } : {}).listen(0, '127.0.0.1');
++  await new Promise(r => server.once('listening', r));
++  try {
++    const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { headers: user ? { 'x-user': user } : {} });
++    return { status: res.status, headers: res.headers, body: await res.text() };
++  } finally { server.close(); }
++}
++
++// Minimal RFC 4180 parser, so tests check columns the way a spreadsheet would.
++function parseCsv(text) {
++  const rows = []; let row = [], field = '', quoted = false;
++  for (let i = 0; i < text.length; i++) {
++    const c = text[i];
++    if (quoted) {
++      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
++      else if (c === '"') quoted = false;
++      else field += c;
++    } else if (c === '"') quoted = true;
++    else if (c === ',') { row.push(field); field = ''; }
++    else if (c === '\r' && text[i + 1] === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
++    else field += c;
++  }
++  if (field || row.length) { row.push(field); rows.push(row); }
++  return rows;
++}
++
++const threeRows = [
++  { date: '2026-03-09', customer: 'Cobalt', region: 'North', amount: 30 },
++  { date: '2026-03-01', customer: 'Acme', region: 'North', amount: 10 },
++  { date: '2026-03-05', customer: 'Birch', region: 'North', amount: 20 }
++];
++
++test('FR-001: the report page has an Export button that downloads a CSV file', async () => {
++  const page = await get('/reports/sales?month=2026-03', 'omar');
++  assert.match(page.body, /<form action="\/reports\/sales\.csv"><input type="hidden" name="month" value="2026-03"><button>Export CSV<\/button>/);
++  const csv = await get('/reports/sales.csv?month=2026-03', 'omar');
++  assert.equal(csv.status, 200);
++  assert.match(csv.headers.get('content-type'), /^text\/csv/);
++  assert.equal(csv.headers.get('content-disposition'), 'attachment; filename="sales-2026-03.csv"');
++});
++
++test('FR-001: a 3-row report exports a header and 3 rows in the same order as the screen', async () => {
++  const page = await get('/reports/sales', 'omar', threeRows);
++  const screenOrder = [...page.body.matchAll(/<tr><td>[^<]*<\/td><td>([^<]*)<\/td>/g)].map(m => m[1]);
++  const rows = parseCsv((await get('/reports/sales.csv', 'omar', threeRows)).body);
++  assert.deepEqual(rows[0], ['Date', 'Customer', 'Region', 'Amount']);
++  assert.equal(rows.length, 4);
++  assert.deepEqual(rows.slice(1).map(r => r[1]), screenOrder);
++  assert.deepEqual(screenOrder, ['Acme', 'Birch', 'Cobalt']);
++});
++
++test('FR-001: a name containing a comma stays in one column', async () => {
++  const rows = parseCsv((await get('/reports/sales.csv?month=2026-03', 'maya')).body);
++  const row = rows.find(r => r[1] === 'Smith, Lee & Co');
++  assert.ok(row, 'comma name exported as a single field');
++  assert.equal(row.length, 4);
++  assert.ok(rows.every(r => r.length === 4));
++});
++
++test('FR-002: with a March filter, no rows from other months are exported', async () => {
++  const rows = parseCsv((await get('/reports/sales.csv?month=2026-03', 'omar')).body).slice(1);
++  assert.ok(rows.length > 25, 'exports every matching row, not just one screen page');
++  assert.ok(rows.every(r => r[0].startsWith('2026-03-')));
++  const page = await get('/reports/sales?month=2026-03', 'omar');
++  assert.match(page.body, new RegExp(`<p>${rows.length} rows</p>`));
++});
++
++test('FR-003: with no rows, Export is disabled and the page says why', async () => {
++  const page = await get('/reports/sales', 'ines');
++  assert.match(page.body, /<button disabled aria-describedby="export-note">Export CSV<\/button>/);
++  assert.match(page.body, /<p id="export-note">Export is unavailable because there are no rows to export\.<\/p>/);
++  const withRows = await get('/reports/sales', 'omar');
++  assert.doesNotMatch(withRows.body, /disabled/);
++});
++
++test('Guardrail: an export contains only the regions the person may see', async () => {
++  const rows = parseCsv((await get('/reports/sales.csv', 'maya')).body).slice(1);
++  assert.ok(rows.length > 0);
++  assert.ok(rows.every(r => r[2] === 'North'));
++  assert.equal((await get('/reports/sales.csv')).status, 401);
++});
++
++test('Guardrail: values a spreadsheet could run as a formula are exported as text', async () => {
++  const rows = parseCsv((await get('/reports/sales.csv?month=2026-03', 'omar')).body);
++  const customers = rows.map(r => r[1]);
++  assert.ok(customers.includes(`'=HYPERLINK("http://example.com","Click")`));
++  assert.ok(customers.includes(`'+44 Trading`));
++  assert.ok(customers.includes('The "Blue" Door'));
++  assert.ok(rows.some(r => r[3] === '-45.25'), 'negative amounts stay numbers');
++});

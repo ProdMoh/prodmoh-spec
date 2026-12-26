@@ -10,6 +10,7 @@ This repository contains:
 - [template/prodmoh-spec.md](template/prodmoh-spec.md): a blank spec to fill in
 - [examples/](examples): two complete specs, and one that is not ready
 - [agents/](agents): instructions for Claude Code, Cursor and GitHub Copilot
+- [worked-example/](worked-example): what a coding agent built from one of the specs, and what it missed
 - [check.cjs](check.cjs): a checker that finds missing parts
 
 You do not need a ProdMoh account to use any of it.
