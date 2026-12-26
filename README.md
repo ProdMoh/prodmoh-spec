@@ -1,8 +1,18 @@
 # ProdMoh Spec
 
-A plain Markdown format for handing product work to engineers and their coding agents.
+**Give your coding agent one spec: what to build, and how your company builds it.**
 
-An engineer who finds a gap in a requirements document usually asks. A coding agent may fill it with a guess and keep going. A ProdMoh Spec makes the scope, the checks and the gaps visible before the build starts.
+ProdMoh Spec is an open source format that turns product requirements into a file AI coding agents can build from. Start with the PRD you already have, add your company's guidelines, and hand your agent one file.
+
+Each spec tells the agent:
+
+- **What to build:** numbered requirements
+- **What to leave out:** clear limits on scope
+- **How to check it:** acceptance criteria it can turn into tests
+- **How your company builds:** your own rules, in your own words
+- **When to ask:** open questions, so it does not have to guess
+
+It works with Claude Code, Cursor and GitHub Copilot. There is nothing to install: a spec is a Markdown file in your repository.
 
 This repository contains:
 
