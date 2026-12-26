@@ -12,14 +12,33 @@ Each spec tells the agent:
 - **How your company builds:** your own rules, in your own words
 - **When to ask:** open questions, so it does not have to guess
 
-It works with Claude Code, Cursor and GitHub Copilot. There is nothing to install: a spec is a Markdown file in your repository.
+It works with Claude Code, Cursor and GitHub Copilot. A spec is a Markdown file in your repository, so there is nothing you have to install.
 
-This repository contains:
+## Use it in Claude Code
+
+Install the plugin from inside Claude Code (version 2.1.275 or later):
+
+```text
+/plugin install prodmoh --marketplace ProdMoh/prodmoh-spec
+```
+
+Then go from a PRD to tested code:
+
+| Command | What it does |
+|---|---|
+| `/prodmoh:spec docs/my-prd.md` | Turns a PRD into a spec. Gaps become questions, not guesses |
+| `/prodmoh:check my-feature` | Finds what is missing or unclear before you build |
+| `/prodmoh:build FR-001` | Builds one requirement, with a test for each acceptance criterion. It follows your company guidelines, and asks if they conflict with the spec |
+
+The plugin contains three sets of instructions and the checker. It has no background services and does not connect to ProdMoh. The checker needs Node.js 18 or later.
+
+## What is in this repository
 
 - [FORMAT.md](FORMAT.md): what goes in a spec, and the rules
 - [template/prodmoh-spec.md](template/prodmoh-spec.md): a blank spec to fill in
 - [examples/](examples): two complete specs, and one that is not ready
-- [agents/](agents): instructions for Claude Code, Cursor and GitHub Copilot
+- [agents/](agents): instructions to copy in by hand, for Cursor, GitHub Copilot and other agents
+- [plugins/prodmoh/](plugins/prodmoh): the Claude Code plugin
 - [worked-example/](worked-example): what a coding agent built from one of the specs, and what it missed
 - [check.cjs](check.cjs): a checker that finds missing parts
 
@@ -56,7 +75,7 @@ You do not need a ProdMoh account to use any of it.
 
 That is a shortened extract. See the [full example](examples/team-invitations/prodmoh-spec.md).
 
-## Use it in your project
+## Use it with other agents
 
 1. Copy the template to `prodmoh-specs/<feature-name>/prodmoh-spec.md` in your repository, and fill it in.
 2. Copy `check.cjs` into your repository and run it. It needs Node.js 18 or later and nothing else.

@@ -1,0 +1,10 @@
+{
+  "name": "prodmoh",
+  "version": "0.1.0",
+  "description": "Turn a PRD into a spec, check it for gaps, and build it one requirement at a time",
+  "author": { "name": "ProdMoh", "email": "info@prodmoh.com", "url": "https://prodmoh.com" },
+  "homepage": "https://prodmoh.com/adlc",
+  "repository": "https://github.com/ProdMoh/prodmoh-spec",
+  "license": "MIT",
+  "keywords": ["prd", "spec", "requirements", "product"]
+}

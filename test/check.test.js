@@ -128,6 +128,22 @@ test('agent instructions stay the same in every package', () => {
   assert.equal(read('agents/cursor/prodmoh-spec.mdc').replace(/^---[\s\S]*?\n---\n\n/, ''), main);
 });
 
+test('the Claude Code plugin is complete, and its copies match the originals', () => {
+  const plugin = 'plugins/prodmoh';
+  const market = JSON.parse(read('.claude-plugin/marketplace.json')), manifest = JSON.parse(read(`${plugin}/.claude-plugin/plugin.json`));
+  assert.equal(market.plugins[0].source, `./${plugin}`);
+  assert.equal(market.plugins[0].name, manifest.name);
+  // An installed plugin has only its own folder, so it carries copies.
+  for (const [copy, original] of [['scripts/check.cjs', 'check.cjs'], ['reference/FORMAT.md', 'FORMAT.md'], ['reference/template.md', 'template/prodmoh-spec.md'], ['LICENSE', 'LICENSE']]) assert.equal(read(`${plugin}/${copy}`), read(original), copy);
+  for (const name of ['spec', 'check', 'build']) {
+    const skill = read(`${plugin}/skills/${name}/SKILL.md`);
+    assert.match(skill, new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n`));
+    assert.match(skill, /\$ARGUMENTS/);
+    assert.ok(read('README.md').includes(`/prodmoh:${name}`), name);
+    for (const [, file] of skill.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/g)) assert.ok(fs.existsSync(path.join(root, plugin, file)), file);
+  }
+});
+
 test('links between files work', () => {
   const files = ['README.md', 'FORMAT.md', 'CONTRIBUTING.md', 'examples/README.md', 'agents/README.md', 'worked-example/README.md'];
   for (const file of files) for (const [, link] of read(file).matchAll(/\]\((?!https?:)([^)#]+)\)/g)) assert.ok(fs.existsSync(path.join(root, path.dirname(file), link)), `${file}: ${link}`);

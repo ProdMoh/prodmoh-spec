@@ -1,0 +1,12 @@
+{
+  "name": "prodmoh",
+  "description": "ProdMoh plugins for building from product requirements",
+  "owner": { "name": "ProdMoh", "email": "info@prodmoh.com" },
+  "plugins": [
+    {
+      "name": "prodmoh",
+      "source": "./plugins/prodmoh",
+      "description": "Turn a PRD into a spec, check it for gaps, and build it one requirement at a time"
+    }
+  ]
+}
