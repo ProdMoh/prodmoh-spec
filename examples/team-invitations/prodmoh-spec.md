@@ -51,3 +51,9 @@ Raise the share of new teams that become active in their first week.
 ## Open questions
 
 - How many times can one invitation be resent? The product owner will decide.
+
+## Company guidelines
+
+- Use components from the design system. Do not create new button or table styles
+- Send email through the notifications service, never directly from the page
+- Ask before adding a new dependency

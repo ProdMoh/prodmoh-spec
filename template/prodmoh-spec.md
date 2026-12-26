@@ -56,3 +56,9 @@
 <!-- Write "None" if everything is decided. -->
 
 - {{Something nobody has decided yet, and who can answer it}}
+
+## Company guidelines
+
+<!-- Optional. Leave this out if your repository already has these rules, for example in AGENTS.md. -->
+
+- {{A rule your company follows in all its code}}

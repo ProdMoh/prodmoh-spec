@@ -49,6 +49,7 @@ Then use these second-level headings, in this order. Leave out optional sections
 | `## Success metrics` | Recommended | How you will know the feature worked |
 | `## Additional context` | Optional | |
 | `## Open questions` | Recommended | Anything undecided. Write `None` if there are none |
+| `## Company guidelines` | Optional | Your company's rules for all code, in your own words |
 | `## Engineering standards` | Optional | Standards that apply to this feature |
 | `## Instructions for the coding agent` | Optional | See [agents/](agents) |
 
@@ -57,6 +58,23 @@ Then use these second-level headings, in this order. Leave out optional sections
 \*\* Criteria can also be written as Given and When lines inside user stories.
 
 Use third-level headings (`###`) inside a section to group its contents.
+
+## Company guidelines
+
+Use this section for rules that apply to every feature, such as which components to use or which services to call:
+
+```markdown
+## Company guidelines
+
+- Use components from our design system
+- Ask before adding a new dependency
+```
+
+If your repository already has these rules in a file such as `AGENTS.md`, leave this section out. Two copies can drift apart.
+
+If a guideline conflicts with a requirement, the agent should ask, not choose.
+
+ProdMoh adds the guidelines saved in your account to each spec it creates. A spec keeps the guidelines it was created with. If yours change, create the spec again or edit this section.
 
 ## Unconfirmed limits
 

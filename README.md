@@ -38,6 +38,10 @@ You do not need a ProdMoh account to use any of it.
 ## Open questions
 
 - How many times can one invitation be resent?
+
+## Company guidelines
+
+- Ask before adding a new dependency
 ```
 
 That is a shortened extract. See the [full example](examples/team-invitations/prodmoh-spec.md).
@@ -71,7 +75,7 @@ It exits with `0` when there are no problems, `1` when there are, and `2` when i
 
 ## Create specs with ProdMoh
 
-You can write a spec by hand. [ProdMoh](https://prodmoh.com/adlc) can also create one from a product requirements document, record its approval, and flag the approval if the scope changes later.
+You can write a spec by hand. [ProdMoh](https://prodmoh.com/adlc) can also create one from a product requirements document, add your company guidelines, record its approval, and flag the approval if the scope changes later.
 
 ## Contributing
 
