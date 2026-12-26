@@ -68,26 +68,6 @@ It exits with `0` when there are no problems, `1` when there are, and `2` when i
 
 **It checks structure, not judgement.** It cannot tell you whether a requirement is right, clear or worth building.
 
-## Use it with Spec Kit
-
-[Spec Kit](https://github.com/github/spec-kit) takes a feature from specification to plan, tasks and code. A ProdMoh Spec can be the input to its first step. In your coding agent, after setting up Spec Kit:
-
-```text
-/speckit-specify Use prodmoh-specs/team-invitations/prodmoh-spec.md as the source. Keep its requirement numbers, scope limits and open questions. Do not add requirements. List anything you think is missing under "Proposed additions" for the product owner to approve.
-```
-
-Some agents write the command differently; see Spec Kit's documentation.
-
-**Keep the whole prompt.** When we tried only "Use this file as the source", the agent added five requirements and turned an open question into a requirement.
-
-Before planning:
-
-1. Compare the result with the ProdMoh Spec, including any assumptions it added.
-2. Ask the product owner to answer the open questions and decide on the proposed additions.
-3. Add what they accept to the ProdMoh Spec first, then run the step again.
-
-We tried this prompt once on each of the two complete examples here, with Claude Code and Spec Kit 1.5.1, in December 2026. Both kept every requirement number, acceptance criterion, scope limit and open question. We tested only this first step, not planning or code. Results can vary, and this is not an official integration.
-
 ## Create specs with ProdMoh
 
 You can write a spec by hand. [ProdMoh](https://prodmoh.com/adlc) can also create one from a product requirements document, record its approval, and flag the approval if the scope changes later.
